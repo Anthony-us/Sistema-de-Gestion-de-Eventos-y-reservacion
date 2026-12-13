@@ -1,14 +1,16 @@
-package com.mycompany.gestiondeeventos;
+package Cliente;
 
+import Cliente.Menu_Principal;
+import Cliente.Dashboard;
 import Modelos.EstadoReservacion;
 import Modelos.Eventos;
 import Modelos.Reservacion;
 import Modelos.Usuario;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.io.IOException;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
-
 
 public class ModuloReservaciones extends javax.swing.JFrame {
 
@@ -19,13 +21,19 @@ public class ModuloReservaciones extends javax.swing.JFrame {
 
     private Dashboard dashboard;
     private Usuario usuario;
+    private Cliente cliente;
     private DefaultTableModel modeloTabla;
     private DefaultTableModel modeloEventos;
 
     public ModuloReservaciones(Dashboard dashboard, Usuario usuario) {
+        this(dashboard, usuario, null);
+    }
+
+    public ModuloReservaciones(Dashboard dashboard, Usuario usuario, Cliente cliente) {
         initComponents();
         this.dashboard = dashboard;
         this.usuario = usuario;
+        this.cliente = cliente;
 
         // Al cerrar la ventana se regresa al Dashboard
         addWindowListener(new WindowAdapter() {
@@ -44,26 +52,57 @@ public class ModuloReservaciones extends javax.swing.JFrame {
         pack();
         setLocationRelativeTo(null);
     }
-    
+
     public void volverDashboard() {
-        if(dashboard != null){
+        if (dashboard != null) {
             dashboard.setVisible(true);
-        }else{
+        } else {
             new Menu_Principal().setVisible(true);
         }
         dispose();
     }
+
     // Carga los evento
-    private void cargarEventos(){
-        modeloEventos = Eventos.consultar(this);
-        tbEventos5.setModel(modeloEventos);
-        tbEventos5.setDefaultEditor(Object.class, null);
+    private void cargarEventos() {
+        if (cliente == null) {
+            return;
+        }
+        try {
+            Object respuesta = cliente.enviarPeticion("CONSULTAR_EVENTOS", null);
+            if (respuesta instanceof DefaultTableModel) {
+                modeloEventos = (DefaultTableModel) respuesta;
+                tbEventos5.setModel(modeloEventos);
+                tbEventos5.setDefaultEditor(Object.class, null);
+            } else if (respuesta instanceof String) {
+                JOptionPane.showMessageDialog(this, respuesta.toString(), "Error al consultar eventos", JOptionPane.ERROR_MESSAGE);
+            }
+        } catch (IOException | ClassNotFoundException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Error de comunicación con el servidor al cargar eventos: " + ex.getMessage(),
+                    "Error de red", JOptionPane.ERROR_MESSAGE);
+        }
     }
+
     // Carga las Reservaciones
-    private void cargarReservaciones(){
-        modeloTabla = Reservacion.consultar(this, usuario.getId());
-        tbReservaciones.setModel(modeloTabla);
-        tbReservaciones.setDefaultEditor(Object.class, null);
+    private void cargarReservaciones() {
+        if (cliente == null) {
+            return;
+        }
+        try {
+            Object datoConsulta = (usuario != null) ? usuario.getId() : null;
+            Object respuesta = cliente.enviarPeticion("CONSULTAR_RESERVACIONES", null);
+            if (respuesta instanceof DefaultTableModel) {
+                modeloTabla = (DefaultTableModel) respuesta;
+                tbReservaciones.setModel(modeloEventos);
+                tbReservaciones.setDefaultEditor(Object.class, null);
+            } else if (respuesta instanceof String) {
+                JOptionPane.showMessageDialog(this, respuesta.toString(), "Error al consultar reservaciones", JOptionPane.ERROR_MESSAGE);
+            }
+        } catch (IOException | ClassNotFoundException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Error de comunicación con el servidor al cargar reservaciones: " + ex.getMessage(),
+                    "Error de red", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -242,15 +281,15 @@ public class ModuloReservaciones extends javax.swing.JFrame {
     private void btnNuevaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnNuevaActionPerformed
         //Verifica que haya seleccionado una fila de la tabla de Eventos
         int fila = tbEventos5.getSelectedRow();
-        if(fila == -1){
+        if (fila == -1) {
             JOptionPane.showMessageDialog(this, "Seleccione un evento de la lista de eventos.",
                     "Nueva reservacion", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        
+
         DefaultTableModel modeloEventosActual = (DefaultTableModel) tbEventos5.getModel();
         //Se atrae los valores guardos en las filas
-        try{
+        try {
             int idEvento = Integer.parseInt(modeloEventosActual.getValueAt(fila, 0).toString());
             String titulo = modeloEventosActual.getValueAt(fila, 1).toString();
             String fechaEvento = modeloEventosActual.getValueAt(fila, 2).toString();
@@ -258,32 +297,31 @@ public class ModuloReservaciones extends javax.swing.JFrame {
             int cupoDisponible = Integer.parseInt(modeloEventosActual.getValueAt(fila, 6).toString());
             String estadoEvento = modeloEventosActual.getValueAt(fila, 7).toString();
             //Verificar que el estado de evento no sea ni cancelado, agotado y finalizado para realizar la reservacion
-            if("Cancelado".equalsIgnoreCase(estadoEvento) || "Agotado".equalsIgnoreCase(estadoEvento) || "Finalizado".equalsIgnoreCase(estadoEvento)){
+            if ("Cancelado".equalsIgnoreCase(estadoEvento) || "Agotado".equalsIgnoreCase(estadoEvento) || "Finalizado".equalsIgnoreCase(estadoEvento)) {
                 JOptionPane.showMessageDialog(this, "No se puede reservar un evento que esta agotado, cancelado o finalizado",
                         "Nueva reservacion", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             //Verifica que si haya cupo disponible
-            if(cupoDisponible <= 0){
+            if (cupoDisponible <= 0) {
                 JOptionPane.showMessageDialog(this, "No hay cupo disponible para este evento",
-                    "Nueva reservacion", JOptionPane.WARNING_MESSAGE);
+                        "Nueva reservacion", JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            
+
             String input = JOptionPane.showInputDialog(this,
-                "Evento: " + titulo
-                + "\nFecha: " + fechaEvento
-                + "\nPrecio unitario: " + precio
-                + "\nCupo disponible: " + cupoDisponible
-                + "\n\n¿Cuántas entradas desea reservar?",
-                "Nueva reservación", JOptionPane.QUESTION_MESSAGE);
-            
+                    "Evento: " + titulo
+                    + "\nFecha: " + fechaEvento
+                    + "\nPrecio unitario: " + precio
+                    + "\nCupo disponible: " + cupoDisponible
+                    + "\n\n¿Cuántas entradas desea reservar?",
+                    "Nueva reservación", JOptionPane.QUESTION_MESSAGE);
+
             //Validar que no sea null
             if (input == null) {
                 return;
             }
-            
-            
+
             //Validar que no sea 0 o menor
             int cantidad = Integer.parseInt(input.trim());
             if (cantidad <= 0) {
@@ -291,7 +329,7 @@ public class ModuloReservaciones extends javax.swing.JFrame {
                         "Nueva reservación", JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            
+
             //Validar que sea menor al cupo disponible
             if (cantidad > cupoDisponible) {
                 JOptionPane.showMessageDialog(this, "La cantidad supera el cupo disponible (" + cupoDisponible + ").",
@@ -299,25 +337,37 @@ public class ModuloReservaciones extends javax.swing.JFrame {
                 return;
             }
             
+            if(cliente == null){
+                JOptionPane.showMessageDialog(this, "No hay conexión con el servidor. Ejecuta desde Cliente.",
+                        "Error de conexión", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
             Eventos eventoSeleccionado = new Eventos();
             eventoSeleccionado.setIdEvento(idEvento);
-            
+
             double total = cantidad * precio;
-            
+
             Reservacion nuevaReservacion = new Reservacion(
                     eventoSeleccionado,
                     usuario,
                     cantidad,
                     fechaEvento,
                     EstadoReservacion.Confirmada,
-                    total      
+                    total
             );
-            
-            String resultado = nuevaReservacion.agregar();
-            JOptionPane.showMessageDialog(this, resultado);
-        }catch(NumberFormatException ex){
+
+            Object respuesta = cliente.enviarPeticion("AGREGAR_RESERVACION", nuevaReservacion);
+            JOptionPane.showMessageDialog(this, respuesta != null ? respuesta.toString(): "Sin respuesta");
+            cargarEventos();
+            cargarReservaciones();
+        } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "INngrese numero validos de entras",
                     "Nueva reservacion", JOptionPane.ERROR_MESSAGE);
+        } catch (IOException | ClassNotFoundException e) {
+            JOptionPane.showMessageDialog(this,
+                    "Error de comunicación con el servidor: " + e.getMessage(),
+                    "Error de red", JOptionPane.ERROR_MESSAGE);
         }
     }//GEN-LAST:event_btnNuevaActionPerformed
 
@@ -332,22 +382,26 @@ public class ModuloReservaciones extends javax.swing.JFrame {
 
         DefaultTableModel modeloActual = (DefaultTableModel) tbReservaciones.getModel();
         String estadoActual = String.valueOf(modeloActual.getValueAt(fila, COL_ESTADO));
-        
-        if("Cancelada".equalsIgnoreCase(estadoActual)){
+
+        if ("Cancelada".equalsIgnoreCase(estadoActual)) {
             JOptionPane.showMessageDialog(this, "Esta renovacion ya esta cancelada.",
                     "Cacnelar reservacion", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
-        
 
         int opcion = JOptionPane.showConfirmDialog(this,
                 "¿Desea cancelar la reservación seleccionada?",
                 "Cancelar reservación", JOptionPane.YES_NO_OPTION);
 
         if (opcion == JOptionPane.YES_OPTION) {
-            try{
+            try {
+                if(cliente == null){
+                JOptionPane.showMessageDialog(this, "No hay conexión con el servidor. Ejecuta desde Cliente.",
+                        "Error de conexión", JOptionPane.ERROR_MESSAGE);
+                return;
+                }
                 int idReservacion = Integer.parseInt(modeloActual.getValueAt(fila, 0).toString());
-                
+
                 Reservacion reservacionCancelar = new Reservacion(
                         idReservacion,
                         new Eventos(),
@@ -355,13 +409,21 @@ public class ModuloReservaciones extends javax.swing.JFrame {
                         1,
                         "",
                         EstadoReservacion.Cancelada,
-                        0.0      
+                        0.0
                 );
-                String resultado = reservacionCancelar.cancelar();
                 
-                JOptionPane.showMessageDialog(this, resultado,
+                Object respuesta = cliente.enviarPeticion("CANCELAR_RESERVACION", reservacionCancelar);
+                JOptionPane.showMessageDialog(this, respuesta != null ? respuesta.toString(): "Sin respuesta",
                         "Cancelar reservacion", JOptionPane.INFORMATION_MESSAGE);
-            }catch(Exception ex){
+                cargarEventos();
+                cargarReservaciones();
+                
+                
+            } catch (IOException | ClassNotFoundException e) {
+            JOptionPane.showMessageDialog(this,
+                    "Error de comunicación con el servidor: " + e.getMessage(),
+                    "Error de red", JOptionPane.ERROR_MESSAGE);
+            } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Error al cancelar la reservacion",
                         "Cancelar reservacion", JOptionPane.INFORMATION_MESSAGE);
             }
@@ -371,16 +433,11 @@ public class ModuloReservaciones extends javax.swing.JFrame {
     private void btnActualizarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnActualizarActionPerformed
         cargarEventos();
         cargarReservaciones();
-        
+
     }//GEN-LAST:event_btnActualizarActionPerformed
 
     private void btnVolverActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVolverActionPerformed
-        if(dashboard != null){
-            dashboard.setVisible(true);
-        }else{
-            new Menu_Principal().setVisible(true);
-        }
-        dispose();
+        volverDashboard();
     }//GEN-LAST:event_btnVolverActionPerformed
 
     private void tbEventos5MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tbEventos5MouseClicked
@@ -396,24 +453,9 @@ public class ModuloReservaciones extends javax.swing.JFrame {
     private javax.swing.JLabel lblTitulo;
     private javax.swing.JPanel pnlAcciones;
     private javax.swing.JPanel pnlLista;
-    private javax.swing.JPanel pnlLista1;
-    private javax.swing.JPanel pnlLista2;
-    private javax.swing.JPanel pnlLista3;
-    private javax.swing.JPanel pnlLista4;
-    private javax.swing.JPanel pnlLista5;
     private javax.swing.JPanel pnlLista6;
     private javax.swing.JScrollPane spTabla;
-    private javax.swing.JScrollPane spTabla1;
-    private javax.swing.JScrollPane spTabla2;
-    private javax.swing.JScrollPane spTabla3;
-    private javax.swing.JScrollPane spTabla4;
-    private javax.swing.JScrollPane spTabla5;
     private javax.swing.JScrollPane spTabla6;
-    private javax.swing.JTable tbEventos;
-    private javax.swing.JTable tbEventos1;
-    private javax.swing.JTable tbEventos2;
-    private javax.swing.JTable tbEventos3;
-    private javax.swing.JTable tbEventos4;
     private javax.swing.JTable tbEventos5;
     private javax.swing.JTable tbReservaciones;
     // End of variables declaration//GEN-END:variables

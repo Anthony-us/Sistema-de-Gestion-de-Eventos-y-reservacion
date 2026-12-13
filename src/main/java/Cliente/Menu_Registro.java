@@ -1,17 +1,28 @@
-package com.mycompany.gestiondeeventos;
+package Cliente;
 
+import Cliente.Menu_Principal;
 import Modelos.Tipo;
 import Modelos.Usuario;
+import java.io.IOException;
 import javax.swing.JOptionPane;
 
 public class Menu_Registro extends javax.swing.JFrame {
 
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(Menu_Registro.class.getName());
-
+    
+    private Cliente cliente;
     public Menu_Registro() {
         initComponents();
         setLocationRelativeTo(null);
     }
+    
+    public Menu_Registro(Cliente cliente) {
+        initComponents();
+        setLocationRelativeTo(null);
+        this.cliente = cliente;
+    }
+    
+    
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -264,38 +275,48 @@ public class Menu_Registro extends javax.swing.JFrame {
                     JOptionPane.ERROR_MESSAGE);
             return;
         }
-        //Para evitar corro que se repite
-        if (Usuario.existeCorreo(correo)) {
-            JOptionPane.showMessageDialog(this, "Ya existe un usuario con ese correo",
-                    "Correo repetido", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        //Validar que no haya usuario con el mismo usuario debido a que se inicia sesion con eso
-        if (Usuario.existeUsuario(usuario)) {
-            JOptionPane.showMessageDialog(this, "Ese mp,bre de usuario ya está en uso.",
-                    "Usuario repetido", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
         
-        Tipo rolTipo = Tipo.valueOf(rolSeleccionado);
-        //Se crea el nuevo usuario y lo agrega a la base de datos para que pueda iniciar sesion
-        Usuario nuevoUs = new Usuario(nombre, apellidos, telefono, correo, usuario, contraseña, rolTipo);
-
-        String resultado = nuevoUs.agregar();
-
-        if (!resultado.equals("Registro de usuario agregado con exito.")) {
-            JOptionPane.showMessageDialog(this, resultado, "Error al registrar", JOptionPane.ERROR_MESSAGE);
+        if (cliente == null) {
+            JOptionPane.showMessageDialog(this,
+                    "No hay conexión con el servidor. Ejecuta desde Cliente.",
+                    "Error de conexión", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        //Mensaje de exito
-        JOptionPane.showMessageDialog(this, "¡Registro exitoso! Ya"
-                + " puede iniciar sesion", "Registro Completo",
-                JOptionPane.INFORMATION_MESSAGE);
 
-        //Volver a la pantalla de Menu_Principal
-        Menu_Principal login = new Menu_Principal();
-        login.setVisible(true);
-        this.dispose();
+        try {
+            Tipo rolTipo = Tipo.valueOf(rolSeleccionado);
+            Usuario nuevoUs = new Usuario(nombre, apellidos, telefono, correo,
+                    usuario, contraseña, rolTipo);
+
+            Object respuesta = cliente.enviarPeticion("REGISTRARSE", nuevoUs);
+
+            if (!(respuesta instanceof String)) {
+                JOptionPane.showMessageDialog(this,
+                        "Respuesta inesperada del servidor.",
+                        "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            String resultado = (String) respuesta;
+            if ("ERROR_SQL".equals(resultado) || "ERROR_DATOS".equals(resultado)) {
+                JOptionPane.showMessageDialog(this,
+                        "No se pudo completar el registro (" + resultado + ").",
+                        "Error al registrar", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            JOptionPane.showMessageDialog(this, resultado,
+                    "Registro", JOptionPane.INFORMATION_MESSAGE);
+
+            Menu_Principal login = new Menu_Principal(cliente);
+            login.setVisible(true);
+            this.dispose();
+
+        } catch (IOException | ClassNotFoundException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Error de comunicación con el servidor: " + ex.getMessage(),
+                    "Error de red", JOptionPane.ERROR_MESSAGE);
+        }
 
 
     }//GEN-LAST:event_btnGuardaryVolverActionPerformed

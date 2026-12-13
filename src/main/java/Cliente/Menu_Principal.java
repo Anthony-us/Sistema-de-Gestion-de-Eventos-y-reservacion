@@ -1,23 +1,29 @@
-package com.mycompany.gestiondeeventos;
+package Cliente;
 
+import Cliente.Dashboard;
 import Modelos.Tipo;
 import Modelos.Usuario;
+import java.io.IOException;
 import javax.swing.JOptionPane;
 public class Menu_Principal extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.
             logging.Logger.getLogger(Menu_Principal.class.getName());
+    
+    private Cliente cliente;
+    
     public Menu_Principal() {
         initComponents();
         setLocationRelativeTo(null);
+        
     }
     
-    public static void main(String[] args) {
-        java.awt.EventQueue.invokeLater(() -> {
-            new Menu_Principal().setVisible(true);
-        });
-    
+    public Menu_Principal(Cliente cliente) {
+        initComponents();
+        setLocationRelativeTo(null);
+        this.cliente = cliente;
     }
+    
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -147,30 +153,45 @@ public class Menu_Principal extends javax.swing.JFrame {
                     + "los campos.", "Error", JOptionPane.ERROR_MESSAGE);
             return;  
         }
-        //Valida con el metodo inciarSesion para ver si los datos coincide en la 
-        //base de datos de los usuarios registrado
-        Usuario u = Usuario.iniciarSesion(usuario, contrasena);
         
-        if(u == null){
-            JOptionPane.showMessageDialog(this, "Usuario o contraseña incorrectos.", 
-                    "Error", JOptionPane.ERROR_MESSAGE);
+        if (cliente == null){
+            JOptionPane.showMessageDialog(this, 
+                    "No hay conexión con el servidor. Ejecuta desde Cliente.",
+                    "Error de conexión", JOptionPane.ERROR_MESSAGE);
             return;
+  
         }
-        //Valida los roles de los usuarios y se le abre sus respectivos modulos
-        switch(u.getRol()){
-            case Cliente:
-                new ModuloReservaciones(null,u).setVisible(true);
-                break;
-            case Organizador:
-                new ModuloEventos(null, u).setVisible(true);
-                break;
-            case Administrador:
-                new Dashboard(u).setVisible(true);
-                break;
-            }
-        this.dispose();
         
-   
+        try {
+            Object respuesta = cliente.enviarLogin(usuario, contrasena);
+
+            if (!(respuesta instanceof Usuario)) {
+                JOptionPane.showMessageDialog(this, "Usuario o contraseña incorrectos.",
+                        "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            Usuario u = (Usuario) respuesta;
+
+            switch (u.getRol()) {
+                case Cliente:
+                    new ModuloReservaciones(null, u).setVisible(true);
+                    break;
+                case Organizador:
+                    new ModuloEventos(null, u).setVisible(true);
+                    break;
+                case Administrador:
+                    new Dashboard(u, cliente).setVisible(true);
+                    break;
+            }
+            this.dispose();
+
+        } catch (IOException | ClassNotFoundException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Error de comunicación con el servidor: " + ex.getMessage(),
+                    "Error de red", JOptionPane.ERROR_MESSAGE);
+        }
+       
         
     }//GEN-LAST:event_btInicioSesiónActionPerformed
 

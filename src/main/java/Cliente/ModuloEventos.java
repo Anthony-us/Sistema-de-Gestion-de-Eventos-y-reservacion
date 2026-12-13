@@ -1,10 +1,13 @@
-package com.mycompany.gestiondeeventos;
+package Cliente;
 
+import Cliente.Menu_Principal;
+import Cliente.Dashboard;
 import Modelos.Estado;
 import Modelos.Eventos;
 import Modelos.Usuario;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.io.IOException;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
@@ -19,13 +22,19 @@ public class ModuloEventos extends javax.swing.JFrame {
 
     private Dashboard dashboard;
     private Usuario usuario;
+    private Cliente cliente;
     private DefaultTableModel modeloTabla;
     private int idEventoSeleccionado = -1;
     
     public ModuloEventos(Dashboard dashboard, Usuario usuario) {
+        this(dashboard, usuario, null);
+    }
+    
+    public ModuloEventos(Dashboard dashboard, Usuario usuario, Cliente cliente) {
         initComponents();
         this.dashboard = dashboard;
         this.usuario = usuario;
+        this.cliente = cliente;
 
         // Al cerrar la ventana se regresa al Dashboard (igual que Secundario en App06)
         addWindowListener(new WindowAdapter() {
@@ -34,16 +43,43 @@ public class ModuloEventos extends javax.swing.JFrame {
                 volverDashboard();
             }
         });
-
-        lblSesion.setText("Sesión: " + usuario.getNombre() + " (" + usuario.getRol() + ")");
         
-        modeloTabla = Eventos.consultar(this);
-        tbEventos.setModel(modeloTabla);
+        if (usuario != null) {
+            lblSesion.setText("Sesión: " + usuario.getNombre() + " (" + usuario.getRol() + ")");
+        }else{
+            lblSesion.setText("Sesión: Administrador ");
+        }
+ 
+
         tbEventos.setDefaultEditor(Object.class, null);
+        cargarEventosDesdeServidor();
         
         pack();
         setLocationRelativeTo(null);
     }
+    
+    private void cargarEventosDesdeServidor(){
+        if(cliente == null){
+            return;
+        }
+        try{
+            Object respuesta = cliente.enviarPeticion("CONSULTAR_EVENTOS", null);
+            if (respuesta instanceof DefaultTableModel) {
+                modeloTabla = (DefaultTableModel) respuesta;
+                tbEventos.setModel(modeloTabla);
+                tbEventos.setDefaultEditor(Object.class, null);
+            } else if (respuesta instanceof String) {
+                JOptionPane.showMessageDialog(this, respuesta.toString(),
+                        "Error al consultar", JOptionPane.ERROR_MESSAGE);
+            }
+        }catch(IOException | ClassNotFoundException ex){
+            JOptionPane.showMessageDialog(this,
+                    "Error de comunicación con el servidor: " + ex.getMessage());
+        }
+        
+        
+    }
+    
 
     public void volverDashboard() {
         if(dashboard != null){
@@ -376,61 +412,73 @@ public class ModuloEventos extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnAgregarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAgregarActionPerformed
-        //Se atrae los datos ingresados en los text field
-        String titulo = txtTitulo.getText().trim();
-        String fecha = txtFecha.getText().trim();
-        String lugar = txtLugar.getText().trim();
-        String direccion = txtDireccion.getText().trim();
-        double precio = Double.parseDouble(txtPrecio.getText().trim());
-        int cupoDisponible = Integer.parseInt(txtCupo.getText().trim());
-        Estado estado = Estado.valueOf(cboxEstado.getSelectedItem().toString());
-        String organizador = txtOrganizador.getText().trim();
-        //Validar que los campos no este en blanco
-        if(titulo.length() < 1){
-            JOptionPane.showMessageDialog(this, "Debe ingresar un titulo");
-            return;
+        try{
+            //Se atrae los datos ingresados en los text field
+            String titulo = txtTitulo.getText().trim();
+            String fecha = txtFecha.getText().trim();
+            String lugar = txtLugar.getText().trim();
+            String direccion = txtDireccion.getText().trim();
+            double precio = Double.parseDouble(txtPrecio.getText().trim());
+            int cupoDisponible = Integer.parseInt(txtCupo.getText().trim());
+            Estado estado = Estado.valueOf(cboxEstado.getSelectedItem().toString());
+            String organizador = txtOrganizador.getText().trim();
+            //Validar que los campos no este en blanco
+            if(titulo.length() < 1){
+                JOptionPane.showMessageDialog(this, "Debe ingresar un titulo");
+                return;
+            }
+
+            if(lugar.length() < 1){
+                JOptionPane.showMessageDialog(this, "Debe ingresar un lugar");
+                return;
+            }
+
+            if(direccion.length() < 1){
+                JOptionPane.showMessageDialog(this, "Debe ingresar un direccion");
+                return;
+            }
+            //Validar que el precio sea mayor a 0 para que sea valido igual con los cupo
+            if(precio < 0){
+                JOptionPane.showMessageDialog(this, "El precio no puede ser negativo");
+                return;
+            }
+
+            if(cupoDisponible < 0){
+                JOptionPane.showMessageDialog(this, "El cupo disponible no puede ser negativo");
+                return;
+            }
+
+            if(organizador.length() < 1){
+                JOptionPane.showMessageDialog(this, "Debe ingresar un organizador.");
+                return;
+            }
+            // Se crea el nuevo evento y se agrega a la tabla de datos de eventos
+            Eventos nuevo = new Eventos(
+                    titulo,
+                    fecha,
+                    lugar,
+                    direccion,
+                    precio,
+                    cupoDisponible,
+                    estado,
+                    organizador
+
+            );
+
+            Object respuesta = cliente.enviarPeticion("AGEGAR_EVENTO", nuevo);
+            JOptionPane.showMessageDialog(this, respuesta != null ? respuesta.toString() : "Sin respuesta");
+            cargarEventosDesdeServidor();
+            limpiarCampos();
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "El precio y cupo deben ser números válidos.",
+                    "Error de formato", JOptionPane.ERROR_MESSAGE);
+        } catch (IOException | ClassNotFoundException e) {
+            JOptionPane.showMessageDialog(this,
+                    "Error de comunicación con el servidor: " + e.getMessage(),
+                    "Error de red", JOptionPane.ERROR_MESSAGE);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error al modificar: " + e.getMessage());
         }
-        
-        if(lugar.length() < 1){
-            JOptionPane.showMessageDialog(this, "Debe ingresar un lugar");
-            return;
-        }
-        
-        if(direccion.length() < 1){
-            JOptionPane.showMessageDialog(this, "Debe ingresar un direccion");
-            return;
-        }
-        //Validar que el precio sea mayor a 0 para que sea valido igual con los cupo
-        if(precio < 0){
-            JOptionPane.showMessageDialog(this, "El precio no puede ser negativo");
-            return;
-        }
-        
-        if(cupoDisponible < 0){
-            JOptionPane.showMessageDialog(this, "El cupo disponible no puede ser negativo");
-            return;
-        }
-        
-        if(organizador.length() < 1){
-            JOptionPane.showMessageDialog(this, "Debe ingresar un organizador.");
-            return;
-        }
-        // Se crea el nuevo evento y se agrega a la tabla de datos de eventos
-        Eventos nuevo = new Eventos(
-                titulo,
-                fecha,
-                lugar,
-                direccion,
-                precio,
-                cupoDisponible,
-                estado,
-                organizador
-              
-        );
-        
-        String resultado = nuevo.agregar();
-        JOptionPane.showMessageDialog(this, resultado);
-        
     }//GEN-LAST:event_btnAgregarActionPerformed
 
     private void btnEditarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditarActionPerformed
@@ -492,13 +540,18 @@ public class ModuloEventos extends javax.swing.JFrame {
               
         );
         
-        String resultado = eventoModificado.editar();
-        JOptionPane.showMessageDialog(this, resultado);
-        limpiarCampos();
+            Object respuesta = cliente.enviarPeticion("EDITAR_EVENTO", eventoModificado);
+            JOptionPane.showMessageDialog(this, respuesta != null ? respuesta.toString() : "Sin respuesta");
+            cargarEventosDesdeServidor();
+            limpiarCampos();
         
         } catch (NumberFormatException e) {
             JOptionPane.showMessageDialog(null, "El monto debe ser un número "
                     + "válido.", "Error de formato", JOptionPane.ERROR_MESSAGE);
+        } catch(IOException | ClassNotFoundException e){
+            JOptionPane.showMessageDialog(this,
+                    "Error de comunicación con el servidor: " + e.getMessage(),
+                    "Error de red", JOptionPane.ERROR_MESSAGE);
         } catch (Exception e) {
             JOptionPane.showMessageDialog(null, "Error al modificar: " + e.getMessage());
         }
@@ -518,10 +571,16 @@ public class ModuloEventos extends javax.swing.JFrame {
                     JOptionPane.YES_NO_OPTION);
             
             if (confirmacion == JOptionPane.YES_OPTION) {
-                Eventos eventosEliminar = new Eventos(idEventoSeleccionado);
+                if (cliente == null){
+                    JOptionPane.showMessageDialog(this,
+                            "No hay conexión con el servidor. Ejecuta desde Cliente.",
+                            "Error de conexión", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
                 
-                String resultado = eventosEliminar.eliminar();
-                JOptionPane.showMessageDialog(null, resultado);
+                Object respuesta = cliente.enviarPeticion("ELIMINAR_EVENTO", idEventoSeleccionado);
+                JOptionPane.showMessageDialog(this, respuesta != null ? respuesta.toString() : "Sin respuesta");
+                cargarEventosDesdeServidor();
                 limpiarCampos();
             }
 
@@ -531,18 +590,11 @@ public class ModuloEventos extends javax.swing.JFrame {
     }//GEN-LAST:event_btnEliminarActionPerformed
 
     private void btnActualizarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnActualizarActionPerformed
-        modeloTabla = Eventos.consultar(this);
-        tbEventos.setModel(modeloTabla);
-        tbEventos.setDefaultEditor(Object.class, null);
+        cargarEventosDesdeServidor();
     }//GEN-LAST:event_btnActualizarActionPerformed
 
     private void btnVolverActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVolverActionPerformed
-        if(dashboard != null){
-            dashboard.setVisible(true);
-        }else{
-            new Menu_Principal().setVisible(true);
-        }
-        dispose();
+        volverDashboard();
     }//GEN-LAST:event_btnVolverActionPerformed
 
     private void txtFechaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtFechaActionPerformed

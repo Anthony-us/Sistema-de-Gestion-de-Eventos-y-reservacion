@@ -1,4 +1,4 @@
-package com.mycompany.gestiondeeventos;
+package Cliente;
 
 import Modelos.Usuario;
 import javax.swing.JOptionPane;
@@ -13,10 +13,16 @@ public class Dashboard extends javax.swing.JFrame {
 
     // Usuario que inició sesión (llega desde el Login: Menu_Principal)
     private Usuario usuario;
-
-    public Dashboard(Usuario usuario) {
+    private Cliente cliente;
+    
+    public Dashboard(Usuario usuario){
+        this(usuario, null);
+    }
+    
+    public Dashboard(Usuario usuario, Cliente cliente) {
         initComponents();
         this.usuario = usuario;
+        this.cliente = cliente;
 
         lblBienvenida.setText("Bienvenido(a), " + usuario.getNombre() + " " + usuario.getApellidos());
         lblRol.setText("Rol: " + usuario.getRol());
@@ -55,7 +61,6 @@ public class Dashboard extends javax.swing.JFrame {
         btnEventos = new javax.swing.JButton();
         btnReservaciones = new javax.swing.JButton();
         lblPermisos = new javax.swing.JLabel();
-        btnUsuarios = new javax.swing.JButton();
         btnCerrarSesion = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
@@ -114,11 +119,6 @@ public class Dashboard extends javax.swing.JFrame {
         lblPermisos.setFont(new java.awt.Font("Verdana", 2, 10)); // NOI18N
         lblPermisos.setForeground(new java.awt.Color(102, 102, 102));
 
-        btnUsuarios.setBackground(new java.awt.Color(51, 204, 0));
-        btnUsuarios.setFont(new java.awt.Font("Verdana", 1, 16)); // NOI18N
-        btnUsuarios.setText("Módulo 3: Gestión de Usuarios");
-        btnUsuarios.addActionListener(this::btnUsuariosActionPerformed);
-
         javax.swing.GroupLayout pnlModulosLayout = new javax.swing.GroupLayout(pnlModulos);
         pnlModulos.setLayout(pnlModulosLayout);
         pnlModulosLayout.setHorizontalGroup(
@@ -127,7 +127,6 @@ public class Dashboard extends javax.swing.JFrame {
                 .addGap(30, 30, 30)
                 .addGroup(pnlModulosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
                     .addComponent(btnEventos, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(btnUsuarios, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(btnReservaciones, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(lblPermisos)
@@ -141,9 +140,8 @@ public class Dashboard extends javax.swing.JFrame {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnReservaciones, javax.swing.GroupLayout.PREFERRED_SIZE, 70, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addGroup(pnlModulosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblPermisos)
-                    .addComponent(btnUsuarios, javax.swing.GroupLayout.PREFERRED_SIZE, 70, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addComponent(lblPermisos)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         btnCerrarSesion.setBackground(new java.awt.Color(204, 51, 51));
@@ -163,7 +161,8 @@ public class Dashboard extends javax.swing.JFrame {
                     .addComponent(pnlEncabezado, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                         .addGap(0, 0, Short.MAX_VALUE)
-                        .addComponent(btnCerrarSesion, javax.swing.GroupLayout.PREFERRED_SIZE, 180, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addComponent(btnCerrarSesion, javax.swing.GroupLayout.PREFERRED_SIZE, 180, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(12, 12, 12)))
                 .addContainerGap())
         );
         layout.setVerticalGroup(
@@ -172,23 +171,23 @@ public class Dashboard extends javax.swing.JFrame {
                 .addContainerGap()
                 .addComponent(pnlEncabezado, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(pnlModulos, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(pnlModulos, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
                 .addComponent(btnCerrarSesion, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(16, 16, 16))
+                .addContainerGap(17, Short.MAX_VALUE))
         );
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnEventosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEventosActionPerformed
-        ModuloEventos eventos = new ModuloEventos(this, usuario);
+        ModuloEventos eventos = new ModuloEventos(this, usuario, cliente);
         eventos.setVisible(true);
         setVisible(false);
     }//GEN-LAST:event_btnEventosActionPerformed
 
     private void btnReservacionesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnReservacionesActionPerformed
-        ModuloReservaciones reservaciones = new ModuloReservaciones(this, usuario);
+        ModuloReservaciones reservaciones = new ModuloReservaciones(this, usuario, cliente);
         reservaciones.setVisible(true);
         setVisible(false);
     }//GEN-LAST:event_btnReservacionesActionPerformed
@@ -199,6 +198,9 @@ public class Dashboard extends javax.swing.JFrame {
                 "Cerrar Sesión", JOptionPane.YES_NO_OPTION);
 
         if (opcion == JOptionPane.YES_OPTION) {
+            if(cliente != null){
+                cliente.cerrar();
+            }
             // Regresa a la pantalla de Login
             Menu_Principal login = new Menu_Principal();
             login.setVisible(true);
@@ -206,15 +208,10 @@ public class Dashboard extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_btnCerrarSesionActionPerformed
 
-    private void btnUsuariosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUsuariosActionPerformed
-        //Se esta validando si implementar
-    }//GEN-LAST:event_btnUsuariosActionPerformed
-
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnCerrarSesion;
     private javax.swing.JButton btnEventos;
     private javax.swing.JButton btnReservaciones;
-    private javax.swing.JButton btnUsuarios;
     private javax.swing.JLabel lblBienvenida;
     private javax.swing.JLabel lblPermisos;
     private javax.swing.JLabel lblRol;
