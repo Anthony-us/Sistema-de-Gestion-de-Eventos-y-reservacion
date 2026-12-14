@@ -1,6 +1,7 @@
 package com.mycompany.gestiondeeventos;
 
 import Modelos.Eventos;
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -25,11 +26,19 @@ public class EventosDAO {
         modelo.addColumn("ESTADO");
         modelo.addColumn("ORGANIZADOR");
         String fila[] = new String[9];
-
+        
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        
         try {
-            PreparedStatement ps = conexionSQL.conectarSQL().prepareStatement(
-                    "SELECT * FROM eventos;");
-            ResultSet rs = ps.executeQuery();
+            Connection conn = conexionSQL.conectarSQL();
+            if (conn == null) {
+                System.out.println("No se pudo establecer conexion con la base de datos.");
+                return modelo;
+            }
+
+            ps = conn.prepareStatement("SELECT * FROM eventos;");
+            rs = ps.executeQuery();
             
             while (rs.next()) {
                 fila[0] = rs.getString("id_evento");
@@ -50,6 +59,8 @@ public class EventosDAO {
             System.out.println("No se pudo establacer conexion con la base de datos." + ex.getMessage());
                     
         } finally {
+            try { if (rs != null) rs.close(); } catch (SQLException ignored) {}
+            try { if (ps != null) ps.close(); } catch (SQLException ignored) {}
             conexionSQL.desconectarSQL();
         }
 
@@ -62,10 +73,16 @@ public class EventosDAO {
 
         String sql = "INSERT INTO eventos(titulo, fecha,lugar, direccion, precio, cupo_disponible, estado, organizador)"
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?);";
-
+        
+        PreparedStatement ps = null;
+        
         try {
-            PreparedStatement ps = conexionSQL.conectarSQL()
-                    .prepareStatement(sql);
+            Connection conn = conexionSQL.conectarSQL();
+            if (conn == null) {
+                return "No se pudo establacer conexion con la base de datos.";
+            }
+
+            ps = conn.prepareStatement(sql);
 
             ps.setString(1, evento.getTitulo());
             ps.setString(2, evento.getFecha());
@@ -84,6 +101,7 @@ public class EventosDAO {
         } catch (Exception ex) {
             return "No se pudo establacer conexion con la base de datos.";
         } finally {
+            try { if (ps != null) ps.close(); } catch (SQLException ignored) {}
             conexionSQL.desconectarSQL();
         }
     }
@@ -104,10 +122,17 @@ public class EventosDAO {
                      estado = ?,
                      organizador = ?
                      WHERE id_evento = ?;""";
-
+        
+        
+        PreparedStatement ps = null;
+        
         try {
-            PreparedStatement ps = conexionSQL.conectarSQL()
-                    .prepareStatement(sql);
+            Connection conn = conexionSQL.conectarSQL();
+            if (conn == null) {
+                return "No se pudo establacer conexion con la base de datos.";
+            }
+
+            ps = conn.prepareStatement(sql);
 
             ps.setString(1, evento.getTitulo());
             ps.setString(2, evento.getFecha());
@@ -126,6 +151,7 @@ public class EventosDAO {
         } catch (Exception ex) {
             return "No se pudo establacer conexion con la base de datos.";
         } finally {
+            try { if (ps != null) ps.close(); } catch (SQLException ignored) {}
             conexionSQL.desconectarSQL();
         }
     }
@@ -135,10 +161,15 @@ public class EventosDAO {
         ConexionSQL conexionSQL = new ConexionSQL();
 
         String sql = "DELETE FROM eventos WHERE id_evento = ?;";
-
+        
+        PreparedStatement ps = null;
         try {
-            PreparedStatement ps = conexionSQL.conectarSQL()
-                    .prepareStatement(sql);
+            Connection conn = conexionSQL.conectarSQL();
+            if (conn == null) {
+                return "No se pudo establacer conexion con la base de datos.";
+            }
+            
+            ps = conn.prepareStatement(sql);
 
             ps.setInt(1, idEvento);
 
@@ -150,6 +181,7 @@ public class EventosDAO {
         } catch (Exception ex) {
             return "No se pudo establacer conexion con la base de datos.";
         } finally {
+            try { if (ps != null) ps.close(); } catch (SQLException ignored) {}
             conexionSQL.desconectarSQL();
         }
     }

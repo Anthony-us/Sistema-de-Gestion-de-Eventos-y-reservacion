@@ -1,7 +1,9 @@
 package Modelos;
 
+import java.io.Serializable;
 
-public class Reservacion {  
+
+public class Reservacion implements Serializable{  
     private int id;
     private Eventos evento;
     private Usuario cliente;

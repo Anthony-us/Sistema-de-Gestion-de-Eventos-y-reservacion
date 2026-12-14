@@ -2,6 +2,7 @@ package com.mycompany.gestiondeeventos;
 
 import Modelos.Tipo;
 import Modelos.Usuario;
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -13,11 +14,20 @@ public class UsuarioDAO {
     public static Usuario iniciarSesion(String usuario, String contrasena) {
         ConexionSQL conexionSQL = new ConexionSQL();
         String sql = "SELECT id, nombre, apellidos, telefono, correo, usuario,contrasena, rol FROM usuarios WHERE usuario = ?";
-
+        
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        
         try {
-            PreparedStatement ps = conexionSQL.conectarSQL().prepareStatement(sql);
+            Connection conn = conexionSQL.conectarSQL();
+            if (conn == null) {
+                System.out.println("No se pudo establecer conexion con la base de datos.");
+                return null;
+            }
+
+            ps = conn.prepareStatement(sql);
             ps.setString(1, usuario);
-            ResultSet rs = ps.executeQuery();
+            rs = ps.executeQuery();
 
             if (rs.next()) {
                 //Agarra la contrasena guardada en la base de datos y lo iguala con el ingresado
@@ -44,6 +54,8 @@ public class UsuarioDAO {
             System.out.println("Error general: " + ex.getMessage());
             return null;
         } finally {
+            try { if (rs != null) rs.close(); } catch (SQLException ignored) {}
+            try { if (ps != null) ps.close(); } catch (SQLException ignored) {}
             conexionSQL.desconectarSQL();
         }
     }
@@ -52,15 +64,24 @@ public class UsuarioDAO {
         ConexionSQL conexionSQL = new ConexionSQL();
         String sql = "SELECT 1 FROM usuarios WHERE correo = ? LIMIT 1";
         
+        PreparedStatement ps = null;
+        ResultSet rs = null;
         try{
-            PreparedStatement ps = conexionSQL.conectarSQL().prepareStatement(sql);
+            Connection conn = conexionSQL.conectarSQL();
+            if (conn == null) {
+                return false;
+            }
+
+            ps = conn.prepareStatement(sql);
             ps.setString(1, correo);
-            ResultSet rs = ps.executeQuery();
+            rs = ps.executeQuery();
             return rs.next();
         }catch(Exception ex){
             System.out.println("Exception existeCorreo: " + ex.getMessage());
             return false;
         }finally {
+            try { if (rs != null) rs.close(); } catch (SQLException ignored) {}
+            try { if (ps != null) ps.close(); } catch (SQLException ignored) {}
             conexionSQL.desconectarSQL();
         }
     }
@@ -69,15 +90,25 @@ public class UsuarioDAO {
         ConexionSQL conexionSQL = new ConexionSQL();
         String sql = "SELECT 1 FROM usuarios WHERE usuario = ? LIMIT 1";
         
+        
+        PreparedStatement ps = null;
+        ResultSet rs = null;
         try{
-            PreparedStatement ps = conexionSQL.conectarSQL().prepareStatement(sql);
+            Connection conn = conexionSQL.conectarSQL();
+            if (conn == null) {
+                return false;
+            }
+
+            ps = conn.prepareStatement(sql);
             ps.setString(1, usuario);
-            ResultSet rs = ps.executeQuery();
+            rs = ps.executeQuery();
             return rs.next();
         }catch(Exception ex){
             System.out.println("Exception existeUsuario: " + ex.getMessage());
             return false;
         }finally {
+            try { if (rs != null) rs.close(); } catch (SQLException ignored) {}
+            try { if (ps != null) ps.close(); } catch (SQLException ignored) {}
             conexionSQL.desconectarSQL();
         }
     }
@@ -97,11 +128,19 @@ public class UsuarioDAO {
         modelo.addColumn("CONTRASENA");
         modelo.addColumn("ROL");
         String fila[] = new String[8];
-
+        
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        
         try {
-            PreparedStatement ps = conexionSQL.conectarSQL().prepareStatement(
-                    "SELECT * FROM usuarios;");
-            ResultSet rs = ps.executeQuery();
+            Connection conn = conexionSQL.conectarSQL();
+            if (conn == null) {
+                System.out.println("No se pudo establecer conexion con la base de datos.");
+                return modelo;
+            }
+
+            ps = conn.prepareStatement("SELECT * FROM usuarios;");
+            rs = ps.executeQuery();
 
             while (rs.next()) {
                 fila[0] = rs.getString("id");
@@ -120,6 +159,8 @@ public class UsuarioDAO {
         } catch (Exception e) {
             System.out.println("No se pudo establacer conexion con la base de datos: " + e.getMessage());        
         } finally {
+            try { if (rs != null) rs.close(); } catch (SQLException ignored) {}
+            try { if (ps != null) ps.close(); } catch (SQLException ignored) {}
             conexionSQL.desconectarSQL();
         }
 
@@ -132,10 +173,16 @@ public class UsuarioDAO {
 
         String sql = "INSERT INTO usuarios(nombre, apellidos, telefono, correo, usuario, contrasena, rol)"
                 + "VALUES (?, ?, ?, ?, ?, ?, ?);";
-
+        
+        
+        PreparedStatement ps = null;
         try {
-            PreparedStatement ps = conexionSQL.conectarSQL()
-                    .prepareStatement(sql);
+            Connection conn = conexionSQL.conectarSQL();
+            if (conn == null) {
+                return "No se pudo establacer conexion con la base de datos.";
+            }
+
+            ps = conn.prepareStatement(sql);
 
             ps.setString(1, u.getNombre());
             ps.setString(2, u.getApellidos());
@@ -153,71 +200,10 @@ public class UsuarioDAO {
         } catch (Exception ex) {
             return "No se pudo establacer conexion con la base de datos.";
         } finally {
+            try { if (ps != null) ps.close(); } catch (SQLException ignored) {}
             conexionSQL.desconectarSQL();
         }
     }
 
-    // Modificar:
-    public String editar(Usuario u) {
-        ConexionSQL conexionSQL = new ConexionSQL();
-
-        String sql = """
-                     UPDATE usuarios SET
-                     nombre = ?,
-                     apellidos = ?,
-                     telefono = ?,
-                     correo = ?,
-                     usuario = ?,
-                     contrasena = ?,
-                     rol = ?
-                     WHERE id = ?;""";
-
-        try {
-            PreparedStatement ps = conexionSQL.conectarSQL()
-                    .prepareStatement(sql);
-
-            ps.setString(1, u.getNombre());
-            ps.setString(2, u.getApellidos());
-            ps.setInt(3, u.getTelefono());
-            ps.setString(4, u.getCorreo());
-            ps.setString(5, u.getUsuario());
-            ps.setString(6, u.getContrasena());
-            ps.setString(7, u.getRol().toString());
-            ps.setInt(8, u.getId());
-            ps.executeUpdate();
-            return "Usuario modificado con exito.";
-        } catch (SQLException ex) {
-            System.out.println("Exception Editar: " + ex.getMessage());
-            return "No se pudo modificar el usuario.";
-        } catch (Exception ex) {
-            return "No se pudo establacer conexion con la base de datos.";
-        } finally {
-            conexionSQL.desconectarSQL();
-        }
-    }
-
-    // Eliminar:
-    public String eliminar(int id) {
-        ConexionSQL conexionSQL = new ConexionSQL();
-
-        String sql = "DELETE FROM usuarios WHERE id = ?;";
-
-        try {
-            PreparedStatement ps = conexionSQL.conectarSQL()
-                    .prepareStatement(sql);
-
-            ps.setInt(1, id);
-
-            ps.executeUpdate();
-            return "Usuario eliminado con exito.";
-        } catch (SQLException ex) {
-            System.out.println("Exception Eliminar: " + ex.getMessage());
-            return "No se pudo eliminar el usuario.";
-        } catch (Exception ex) {
-            return "No se pudo establacer conexion con la base de datos.";
-        } finally {
-            conexionSQL.desconectarSQL();
-        }
-    }
 
 }

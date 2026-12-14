@@ -178,6 +178,7 @@ public class ManejadorCliente extends Thread {
             String respuesta = reservacionDAO.agregar(nueva);
             enviar(respuesta);
             broadcast("ACTUALIZAR_RESERVACIONES");
+            broadcast("ACTUALIZAR_EVENTOS");
         }catch(Exception ex){
             enviar("ERROR_SQL");
         }
@@ -190,6 +191,7 @@ public class ManejadorCliente extends Thread {
             String respuesta = reservacionDAO.cancelar(idReservacion);
             enviar(respuesta);
             broadcast("ACTUALIZAR_RESERVACIONES");
+            broadcast("ACTUALIZAR_EVENTOS");
         }catch(Exception ex){
             enviar("ERROR_SQL");
         }
