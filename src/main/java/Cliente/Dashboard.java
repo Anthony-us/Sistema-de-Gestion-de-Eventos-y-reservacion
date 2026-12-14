@@ -1,6 +1,7 @@
 package Cliente;
 
 import Modelos.Usuario;
+import java.io.IOException;
 import javax.swing.JOptionPane;
 
 /**
@@ -8,7 +9,9 @@ import javax.swing.JOptionPane;
  * Solo esta disponible para los que incia sesion como administrador
  */
 public class Dashboard extends javax.swing.JFrame {
-
+    
+    private static final String HOST = "localhost";
+    private static final int PUERTO = 5000;
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(Dashboard.class.getName());
 
     // Usuario que inició sesión (llega desde el Login: Menu_Principal)
@@ -198,13 +201,11 @@ public class Dashboard extends javax.swing.JFrame {
                 "Cerrar Sesión", JOptionPane.YES_NO_OPTION);
 
         if (opcion == JOptionPane.YES_OPTION) {
-            if(cliente != null){
-                cliente.cerrar();
-            }
-            // Regresa a la pantalla de Login
-            Menu_Principal login = new Menu_Principal();
+            Menu_Principal login = new Menu_Principal(cliente);
             login.setVisible(true);
             dispose();
+                
+                
         }
     }//GEN-LAST:event_btnCerrarSesionActionPerformed
 

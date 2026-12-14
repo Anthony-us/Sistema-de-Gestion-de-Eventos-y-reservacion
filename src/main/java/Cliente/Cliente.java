@@ -33,7 +33,7 @@ public class Cliente {
             salida.writeObject(dato);
         }
         salida.flush();
-        return entrada.readObject();
+        return leerRespuesta();
     }
     
     public Object enviarLogin(String usuario, String contrasena)
@@ -42,7 +42,17 @@ public class Cliente {
         salida.writeObject(usuario);
         salida.writeObject(contrasena);
         salida.flush();
-        return entrada.readObject();
+        return leerRespuesta();
+    }
+    
+    // Lee la respuesta del servidor ignorando los avisos de actualizacion (broadcast),
+    // para que un "ACTUALIZAR_..." no se confunda con una respuesta.
+    private Object leerRespuesta() throws IOException, ClassNotFoundException {
+        Object objeto = entrada.readObject();
+        while (objeto instanceof String && ((String) objeto).startsWith("ACTUALIZAR_")) {
+            objeto = entrada.readObject();
+        }
+        return objeto;
     }
     
     public void cerrar(){

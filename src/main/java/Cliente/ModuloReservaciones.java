@@ -5,6 +5,7 @@ import Cliente.Dashboard;
 import Modelos.EstadoReservacion;
 import Modelos.Eventos;
 import Modelos.Reservacion;
+import Modelos.Tipo;
 import Modelos.Usuario;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -57,7 +58,7 @@ public class ModuloReservaciones extends javax.swing.JFrame {
         if (dashboard != null) {
             dashboard.setVisible(true);
         } else {
-            new Menu_Principal().setVisible(true);
+            new Menu_Principal(cliente).setVisible(true);
         }
         dispose();
     }
@@ -89,11 +90,17 @@ public class ModuloReservaciones extends javax.swing.JFrame {
             return;
         }
         try {
-            Object datoConsulta = (usuario != null) ? usuario.getId() : null;
-            Object respuesta = cliente.enviarPeticion("CONSULTAR_RESERVACIONES", null);
+            Object datoConsulta;
+            if (usuario != null && usuario.getRol() == Tipo.Administrador) {
+                //El administrador solo inspecciona: se le muestran todas las reservaciones
+                datoConsulta = 0;
+            } else {
+                datoConsulta = (usuario != null) ? usuario.getId() : null;
+            }
+            Object respuesta = cliente.enviarPeticion("LISTAR_RESERVACION", datoConsulta);
             if (respuesta instanceof DefaultTableModel) {
                 modeloTabla = (DefaultTableModel) respuesta;
-                tbReservaciones.setModel(modeloEventos);
+                tbReservaciones.setModel(modeloTabla);
                 tbReservaciones.setDefaultEditor(Object.class, null);
             } else if (respuesta instanceof String) {
                 JOptionPane.showMessageDialog(this, respuesta.toString(), "Error al consultar reservaciones", JOptionPane.ERROR_MESSAGE);
@@ -279,6 +286,13 @@ public class ModuloReservaciones extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnNuevaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnNuevaActionPerformed
+        //Solo los usuarios con rol Cliente pueden crear reservaciones
+        if (usuario == null || usuario.getRol() != Tipo.Cliente) {
+            JOptionPane.showMessageDialog(this, "Solo los usuarios con rol Cliente pueden realizar reservaciones.",
+                    "Nueva reservacion", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
         //Verifica que haya seleccionado una fila de la tabla de Eventos
         int fila = tbEventos5.getSelectedRow();
         if (fila == -1) {
@@ -343,26 +357,31 @@ public class ModuloReservaciones extends javax.swing.JFrame {
                 return;
             }
 
-            Eventos eventoSeleccionado = new Eventos();
-            eventoSeleccionado.setIdEvento(idEvento);
+            Eventos eventoSeleccionado = new Eventos(idEvento);
+            //Se copia el precio para que Reservacion calcule bien el total
+            eventoSeleccionado.setPrecio(precio);
 
-            double total = cantidad * precio;
+            String fechaReserva = new java.text.SimpleDateFormat("dd-MM-yyyy")
+                    .format(new java.util.Date());
 
             Reservacion nuevaReservacion = new Reservacion(
                     eventoSeleccionado,
                     usuario,
                     cantidad,
-                    fechaEvento,
+                    fechaReserva,
                     EstadoReservacion.Confirmada,
-                    total
+                    cantidad * precio
             );
 
             Object respuesta = cliente.enviarPeticion("AGREGAR_RESERVACION", nuevaReservacion);
             JOptionPane.showMessageDialog(this, respuesta != null ? respuesta.toString(): "Sin respuesta");
-            cargarEventos();
             cargarReservaciones();
+            cargarEventos();
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "INngrese numero validos de entras",
+            JOptionPane.showMessageDialog(this, "Ingrese un número válido de entradas.",
+                    "Nueva reservacion", JOptionPane.ERROR_MESSAGE);
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
                     "Nueva reservacion", JOptionPane.ERROR_MESSAGE);
         } catch (IOException | ClassNotFoundException e) {
             JOptionPane.showMessageDialog(this,
@@ -372,6 +391,13 @@ public class ModuloReservaciones extends javax.swing.JFrame {
     }//GEN-LAST:event_btnNuevaActionPerformed
 
     private void btnCancelarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCancelarActionPerformed
+        //Solo los usuarios con rol Cliente pueden cancelar sus reservaciones
+        if (usuario == null || usuario.getRol() != Tipo.Cliente) {
+            JOptionPane.showMessageDialog(this, "Solo los usuarios con rol Cliente pueden cancelar reservaciones.",
+                    "Cancelar reservacion", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
         int fila = tbReservaciones.getSelectedRow();
 
         if (fila == -1) {
@@ -384,8 +410,8 @@ public class ModuloReservaciones extends javax.swing.JFrame {
         String estadoActual = String.valueOf(modeloActual.getValueAt(fila, COL_ESTADO));
 
         if ("Cancelada".equalsIgnoreCase(estadoActual)) {
-            JOptionPane.showMessageDialog(this, "Esta renovacion ya esta cancelada.",
-                    "Cacnelar reservacion", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Esta reservación ya está cancelada.",
+                    "Cancelar reservacion", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
 
@@ -402,17 +428,8 @@ public class ModuloReservaciones extends javax.swing.JFrame {
                 }
                 int idReservacion = Integer.parseInt(modeloActual.getValueAt(fila, 0).toString());
 
-                Reservacion reservacionCancelar = new Reservacion(
-                        idReservacion,
-                        new Eventos(),
-                        usuario,
-                        1,
-                        "",
-                        EstadoReservacion.Cancelada,
-                        0.0
-                );
-                
-                Object respuesta = cliente.enviarPeticion("CANCELAR_RESERVACION", reservacionCancelar);
+                //El servidor espera el id (int) de la reservacion, no el objeto
+                Object respuesta = cliente.enviarPeticion("CANCELAR_RESERVACION", idReservacion);
                 JOptionPane.showMessageDialog(this, respuesta != null ? respuesta.toString(): "Sin respuesta",
                         "Cancelar reservacion", JOptionPane.INFORMATION_MESSAGE);
                 cargarEventos();

@@ -166,19 +166,21 @@ public class Menu_Principal extends javax.swing.JFrame {
             Object respuesta = cliente.enviarLogin(usuario, contrasena);
 
             if (!(respuesta instanceof Usuario)) {
+                txtContraseña.setText("");
                 JOptionPane.showMessageDialog(this, "Usuario o contraseña incorrectos.",
                         "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
 
             Usuario u = (Usuario) respuesta;
+            txtContraseña.setText("");
 
             switch (u.getRol()) {
                 case Cliente:
-                    new ModuloReservaciones(null, u).setVisible(true);
+                    new ModuloReservaciones(null, u, cliente).setVisible(true);
                     break;
                 case Organizador:
-                    new ModuloEventos(null, u).setVisible(true);
+                    new ModuloEventos(null, u, cliente).setVisible(true);
                     break;
                 case Administrador:
                     new Dashboard(u, cliente).setVisible(true);
@@ -196,7 +198,7 @@ public class Menu_Principal extends javax.swing.JFrame {
     }//GEN-LAST:event_btInicioSesiónActionPerformed
 
     private void lblRegistrarseMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_lblRegistrarseMouseClicked
-        Menu_Registro registro = new Menu_Registro();
+        Menu_Registro registro = new Menu_Registro(cliente);
         registro.setVisible(true);
         this.dispose();
     }//GEN-LAST:event_lblRegistrarseMouseClicked

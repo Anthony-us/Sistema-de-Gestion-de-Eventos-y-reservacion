@@ -85,7 +85,7 @@ public class ModuloEventos extends javax.swing.JFrame {
         if(dashboard != null){
             dashboard.setVisible(true);
         }else {
-            new Menu_Principal().setVisible(true);
+            new Menu_Principal(cliente).setVisible(true);
         }
         dispose();
     }
@@ -465,7 +465,7 @@ public class ModuloEventos extends javax.swing.JFrame {
 
             );
 
-            Object respuesta = cliente.enviarPeticion("AGEGAR_EVENTO", nuevo);
+            Object respuesta = cliente.enviarPeticion("AGREGAR_EVENTO", nuevo);
             JOptionPane.showMessageDialog(this, respuesta != null ? respuesta.toString() : "Sin respuesta");
             cargarEventosDesdeServidor();
             limpiarCampos();
@@ -529,6 +529,7 @@ public class ModuloEventos extends javax.swing.JFrame {
         }
         //Se modifica el Evento creando uno nuevo con los datos nuevos ingresado
         Eventos eventoModificado = new Eventos(
+                idEventoSeleccionado,
                 titulo,
                 fecha,
                 lugar,
